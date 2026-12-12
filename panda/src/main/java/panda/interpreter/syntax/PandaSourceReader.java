@@ -71,7 +71,6 @@ public class PandaSourceReader extends SourceReader {
     }
 
     public Option<Section> readGenerics() {
-        int unreadLength = stream.getUnreadLength();
         Option<TokenInfo> opening = read(Operators.ANGLE_LEFT);
 
         if (opening.isEmpty()) {
@@ -84,38 +83,26 @@ public class PandaSourceReader extends SourceReader {
         while (stream.hasUnreadSource()) {
             TokenInfo token = stream.read();
 
-            if (token.contentEquals(Operators.ANGLE_LEFT)) {
-                depth++;
-                content.add(token);
-                continue;
-            }
-
-            int closingBrackets = 0;
-
-            if (token.contentEquals(Operators.ANGLE_RIGHT)) {
-                closingBrackets = 1;
-            }
-            else if (token.contentEquals(Operators.BITWISE_RIGHT_SHIFT)) {
-                closingBrackets = 2;
-            }
-
-            for (int index = 0; index < closingBrackets; index++) {
-                depth--;
-
-                if (depth == 0) {
-                    TokenInfo closing = new PandaTokenInfo(Operators.ANGLE_RIGHT, token.getLocation());
-                    return Option.of(new Section(opening.get(), PandaSnippet.ofImmutable(content), closing));
+            if (token.contentEquals(Operators.BITWISE_RIGHT_SHIFT)) {
+                if (depth < 2) {
+                    return Option.none();
                 }
 
-                content.add(new PandaTokenInfo(Operators.ANGLE_RIGHT, token.getLocation()));
+                token = new PandaTokenInfo(Operators.ANGLE_RIGHT, token.getLocation());
+                content.add(token);
+                depth--;
             }
 
-            if (closingBrackets == 0) {
-                content.add(token);
+            if (token.contentEquals(Operators.ANGLE_LEFT)) {
+                depth++;
             }
+            else if (token.contentEquals(Operators.ANGLE_RIGHT) && --depth == 0) {
+                return Option.of(new Section(opening.get(), PandaSnippet.ofImmutable(content), token));
+            }
+
+            content.add(token);
         }
 
-        stream.unread(unreadLength - stream.getUnreadLength());
         return Option.none();
     }
 

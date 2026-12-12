@@ -1,6 +1,8 @@
 require 'java' { collections }
 
 import java.lang.ProcessBuilder
+import java.nio.file.Files
+import java.nio.file.Paths
 
 main {
     Collection<String> collection = Collections.emptyList()
@@ -22,5 +24,9 @@ main {
     String expanded = String.format('%s-%s', 'panda', 'lang')
     String array = String.format('%s-%s', 'panda-lang'.split('-'))
 
-    return String.format('panda') + '-' + expanded + '-' + array + '-' + processBuilder.command().size() + '-' + subList.get(0) + '-' + size
+    String joined = String.join('-', 'foo-bar'.split('-'))
+    Bool exists = Files.exists(Paths.get('.'))
+
+    String formatted = String.format('panda') + '-' + expanded + '-' + array
+    return formatted + '-' + processBuilder.command().size() + '-' + subList.get(0) + '-' + size + '-' + joined + '-' + exists
 }

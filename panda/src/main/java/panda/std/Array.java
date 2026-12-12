@@ -6,11 +6,6 @@ public final class Array<T> {
 
     private final T[] array;
 
-    @SuppressWarnings("unchecked")
-    public Array(int size) {
-        this.array = (T[]) new Object[size];
-    }
-
     public Array(T[] array) {
         this.array = array;
     }

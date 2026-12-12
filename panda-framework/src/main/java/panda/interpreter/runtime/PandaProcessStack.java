@@ -18,7 +18,6 @@ package panda.interpreter.runtime;
 
 import org.jetbrains.annotations.Nullable;
 import panda.interpreter.architecture.dynamic.ControlledExecutable;
-import panda.interpreter.architecture.dynamic.ControlledScope;
 import panda.interpreter.architecture.dynamic.Controller;
 import panda.interpreter.architecture.dynamic.Executable;
 import panda.interpreter.architecture.dynamic.Frame;
@@ -33,6 +32,7 @@ public final class PandaProcessStack implements ProcessStack {
     private final Process process;
     private final IStack<Statement> stack;
     private Frame currentFrame;
+    private PandaProcessFailure failure;
 
     public PandaProcessStack(Process process, int stackCapacity) {
         this.process = process;
@@ -63,23 +63,30 @@ public final class PandaProcessStack implements ProcessStack {
 
         try {
             return callInternal(instance, statement);
+        } catch (Exception exception) {
+            captureFailure(exception);
+            throw exception;
         }
         finally {
             stack.pop();
         }
     }
 
-    private @Nullable Result<?> callInternal(Object instance, Statement statement) throws Exception {
-        if (statement instanceof Scope) {
-            if (statement instanceof ControlledScope) {
-                return ((ControlledScope) statement).controlledCall(this, instance);
-            }
-
-            return callScope(instance, (Scope) statement);
+    PandaProcessFailure captureFailure(Exception exception) {
+        if (failure == null || failure.getException() != exception) {
+            failure = new PandaProcessFailure(this, exception);
         }
 
+        return failure;
+    }
+
+    private @Nullable Result<?> callInternal(Object instance, Statement statement) throws Exception {
         if (statement instanceof ControlledExecutable) {
             return ((ControlledExecutable) statement).controlledCall(this, instance);
+        }
+
+        if (statement instanceof Scope) {
+            return callScope(instance, (Scope) statement);
         }
 
         if (statement instanceof Executable) {

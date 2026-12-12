@@ -32,13 +32,7 @@ public final class PandaMethods extends AbstractMembers<TypeMethod> implements M
 
     @Override
     public Option<TypeMethod> getMethod(String name, List<? extends Typed> types) {
-        for (TypeMethod typeMethod : getPropertiesLike(name)) {
-            if (typeMethod.isInvokableBy(types)) {
-                return Option.of(typeMethod);
-            }
-        }
-
-        return Option.none();
+        return findInvokable(getPropertiesLike(name), types);
     }
 
     @Override

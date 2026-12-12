@@ -21,6 +21,7 @@ import panda.interpreter.architecture.expression.Expression;
 import panda.interpreter.architecture.expression.StaticExpression;
 import panda.interpreter.architecture.expression.ThisExpression;
 import panda.interpreter.architecture.module.TypeLoader;
+import panda.interpreter.architecture.type.AutocastDynamicExpression;
 import panda.interpreter.architecture.type.Type;
 import panda.interpreter.architecture.type.TypedUtils;
 import panda.interpreter.architecture.type.VisibilityComparator;
@@ -160,22 +161,26 @@ public final class MethodCallParser implements ExpressionSubparser {
             }
 
             TypeMethod method = matchedMethod.get();
+            int fixed = method.getParameters().size() - (method.getVarArgsComponent().isDefined() ? 1 : 0);
 
-            for (int index = 0; index < arguments.size(); index++) {
-                int parameterIndex = Math.min(index, method.getParameters().size() - 1);
-                PropertyParameter parameter = method.getParameters().get(parameterIndex);
+            for (int index = 0; index < fixed; index++) {
+                PropertyParameter parameter = method.getParameters().get(index);
                 Expression argument = arguments.get(index);
                 Signature parameterSignature = parameter.getSignature().apply(instance);
-                boolean acceptsArgument = parameterSignature.isAssignableFrom(argument);
-                boolean expandedVarArgs = method.getVarArgsComponent().isDefined()
-                        && parameterIndex == method.getParameters().size() - 1;
 
-                if (!acceptsArgument && expandedVarArgs) {
-                    acceptsArgument = method.getVarArgsComponent().get().apply(instance).isAssignableFrom(argument);
+                if (method.isNative() && parameterSignature.isGeneric()) {
+                    continue;
                 }
 
-                if (!acceptsArgument) {
+                if (!parameterSignature.isAssignableFrom(argument)) {
                     throw new PandaParserFailure(context.toContext(), methodName, "Parameter " + parameter + " does not accept " + argument.getSignature() + " type");
+                }
+
+                if (method.isNative() && parameter.getSignature().isGeneric()) {
+                    Expression converted = argument.toType().getAutocast(parameterSignature.toTyped().getReference())
+                            .map(cast -> new AutocastDynamicExpression(argument, parameterSignature, cast).toExpression())
+                            .orElseGet(argument);
+                    arguments.set(index, converted);
                 }
             }
 

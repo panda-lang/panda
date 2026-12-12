@@ -90,7 +90,7 @@ public final class ErrorFormatter {
             logger.error("");
             logger.error("&1" + throwable.getMessage() + "&r");
 
-            for (Statement statement : failure.getStack().getLivingFramesOnStack()) {
+            for (Statement statement : failure.getStatements()) {
                 Location location = statement.getSourceLocation();
                 logger.error("  at " + location.getSource().getId() + " [&1" + location.getDisplayLine() + "&r:&1" + location.getIndex() + "&r]");
             }

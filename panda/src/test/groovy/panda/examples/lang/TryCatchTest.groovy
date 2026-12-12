@@ -28,7 +28,7 @@ final class TryCatchTest extends PandaTestSpecification {
 
     @Test
     void 'should preserve control flow' () {
-        assertEquals(Option.of(3), launch('/lang/', 'try_catch.panda'))
+        assertEquals(Option.of(11), launch('/lang/', 'try_catch.panda'))
     }
 
 }

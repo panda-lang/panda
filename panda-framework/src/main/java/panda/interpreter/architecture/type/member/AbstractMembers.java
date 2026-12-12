@@ -17,6 +17,7 @@
 package panda.interpreter.architecture.type.member;
 
 import panda.interpreter.architecture.type.Type;
+import panda.interpreter.architecture.type.Typed;
 import panda.interpreter.architecture.type.signature.TypedSignature;
 import panda.std.Lazy;
 import panda.std.Option;
@@ -41,6 +42,26 @@ public abstract class AbstractMembers<T extends Member> implements Members<T> {
     protected AbstractMembers(Class<T> propertiesType, Type type) {
         this.propertiesType = propertiesType;
         this.type = type;
+    }
+
+    protected static <M extends ParametrizedMember> Option<M> findInvokable(List<? extends M> members, List<? extends Typed> arguments) {
+        M expanded = null;
+
+        for (M member : members) {
+            if (!member.isInvokableBy(arguments)) {
+                continue;
+            }
+
+            if (member.getVarArgsComponent().isEmpty() || member.acceptsVarArgsArray(arguments)) {
+                return Option.of(member);
+            }
+
+            if (expanded == null) {
+                expanded = member;
+            }
+        }
+
+        return Option.of(expanded);
     }
 
     @Override

@@ -19,27 +19,21 @@ package panda.interpreter.std;
 import panda.interpreter.architecture.module.Module;
 import panda.interpreter.architecture.module.TypeLoader;
 import panda.interpreter.architecture.packages.Package;
-import panda.interpreter.architecture.type.Kind;
-import panda.interpreter.architecture.type.PandaType;
-import panda.interpreter.architecture.type.Reference;
-import panda.interpreter.architecture.type.State;
 import panda.interpreter.architecture.type.Type;
-import panda.interpreter.architecture.type.Visibility;
 import panda.interpreter.architecture.type.generator.TypeGenerator;
-import panda.interpreter.architecture.type.member.method.PandaMethod;
-import panda.interpreter.architecture.type.signature.GenericSignature;
-import panda.interpreter.architecture.type.signature.Relation;
+import panda.interpreter.architecture.type.member.constructor.PandaConstructor;
+import panda.interpreter.architecture.type.member.parameter.PropertyParameterImpl;
 import panda.interpreter.architecture.type.signature.Signature;
-import panda.interpreter.architecture.type.signature.TypedSignature;
 import panda.interpreter.resource.Mappings;
 import panda.interpreter.resource.Mappings.CustomInitializer;
-import panda.interpreter.source.ClassSource;
-import panda.interpreter.token.PandaSnippet;
-import panda.std.Option;
-import panda.std.reactive.Completable;
+import panda.interpreter.resource.mappings.java.JavaModule;
+import panda.std.Array;
+import panda.utilities.ClassUtils;
+
+import java.util.Collections;
 
 @Mappings(pkg = "panda", author = "panda", module = Package.DEFAULT_MODULE, commonPackage = "panda.std", classes = {
-        "Array",
+        "Option",
         "Pair",
         "Result"
 })
@@ -47,36 +41,22 @@ public final class PandaModule implements CustomInitializer {
 
     @Override
     public void initialize(Module module, TypeGenerator typeGenerator, TypeLoader typeLoader) {
-        Completable<Type> completableType = new Completable<>();
-        ClassSource source = new ClassSource(module, Option.class);
-        Reference reference = new Reference(completableType, module, "Option", Visibility.OPEN, Kind.TYPE, source.toLocation());
-        GenericSignature generic = new GenericSignature(typeLoader, null, "T", null, new Signature[0], Relation.DIRECT, PandaSnippet.empty());
+        Type array = JavaModule.generate(typeLoader, typeGenerator, module, Array.class);
+        Signature size = typeLoader.forJavaType(int.class).get().getSignature();
 
-        Type type = PandaType.builder()
-                .name(reference.getSimpleName())
-                .module(module)
-                .associatedType(Completable.completed(Option.class))
-                .isNative(true)
-                .signature(new TypedSignature(null, reference, new Signature[] { generic }, Relation.DIRECT, PandaSnippet.empty()))
-                .location(reference.getLocation())
-                .kind(Kind.of(Option.class))
-                .state(State.of(Option.class))
-                .visibility(Visibility.OPEN)
-                .build();
-
-        completableType.complete(typeGenerator.allocate(Option.class, type));
-        module.add(reference);
-
-        type.getMethods().declare("get", () -> PandaMethod.builder()
-                .name("get")
-                .type(type)
-                .returnType(generic)
-                .location(source.toLocation())
-                .isNative(true)
-                .customBody((method, stack, instance, arguments) -> ((Option<?>) instance).get())
+        array.getConstructors().declare("Array", () -> PandaConstructor.builder()
+                .type(array)
+                .location(array.getLocation())
+                .parameters(Collections.singletonList(new PropertyParameterImpl(0, size, "size")))
+                .returnType(array.getSignature())
+                .invoker((constructor, stack, instance, arguments) -> {
+                    Signature[] generics = ((Signature) instance).getGenerics();
+                    Class<?> component = generics.length == 0 ? Object.class : generics[0].toType().getAssociated().get();
+                    return new Array<>((Object[]) java.lang.reflect.Array.newInstance(ClassUtils.getNonPrimitiveClass(component), (int) arguments[0]));
+                })
                 .build());
 
-        typeLoader.load(type);
+        typeLoader.load(array);
     }
 
 }

@@ -35,6 +35,7 @@ import picocli.CommandLine.Option;
 import picocli.CommandLine.Parameters;
 
 import java.io.File;
+import java.io.FileNotFoundException;
 
 @Command(name = "panda", version = "Panda " + PandaConstants.VERSION)
 final class PandaCli implements ThrowingRunnable<Exception> {
@@ -103,9 +104,7 @@ final class PandaCli implements ThrowingRunnable<Exception> {
         }
 
         if (!script.exists()) {
-            logger.error("You have to specify existing script or package file. " + script.getAbsolutePath() + " does not exist.");
-            logger.error("Use --help to find out more about the shell in general.");
-            return;
+            throw new FileNotFoundException(script.getAbsolutePath() + " does not exist. Use --help for usage.");
         }
 
         if (script.getName().endsWith(PackageManagerConstants.PACKAGE_INFO)) {
@@ -118,7 +117,7 @@ final class PandaCli implements ThrowingRunnable<Exception> {
         panda.getLoader()
                 .load(script, PackageUtils.scriptToPackage(script))
                 .flatMap(Application::launch)
-                .orElseThrow(throwable -> new RuntimeException("Cannot launch application due to failures in interpretation process"));
+                .orElseThrow(throwable -> new RuntimeException("Cannot launch application", throwable));
     }
 
 }

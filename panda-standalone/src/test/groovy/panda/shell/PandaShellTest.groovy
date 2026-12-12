@@ -18,8 +18,11 @@ package panda.shell
 
 import groovy.transform.CompileStatic
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
 import panda.interpreter.logging.SystemLogger
+import panda.interpreter.runtime.PandaProcessFailure
 
+import static org.junit.jupiter.api.Assertions.assertEquals
 import static org.junit.jupiter.api.Assertions.assertThrows
 
 @CompileStatic
@@ -29,7 +32,7 @@ final class PandaShellTest {
 
     @Test
     void 'should run package' () throws Exception {
-        SHELL.invoke("--level=info", "../examples/package-manager/github-packages/panda.cdn")
+        SHELL.invoke("--level=info", "../examples/summary-example/panda.cdn")
     }
 
     @Test
@@ -38,10 +41,29 @@ final class PandaShellTest {
     }
 
     @Test
-    void 'should propagate script failure' () {
-        assertThrows(RuntimeException.class, {
-            SHELL.invoke("--level=info", "../examples/lang/constructor.panda")
+    void 'should report missing scripts' (@TempDir File directory) {
+        assertThrows(FileNotFoundException.class, {
+            SHELL.invoke(new File(directory, 'missing.panda').path)
         })
+    }
+
+    @Test
+    void 'should preserve the source of an uncaught script failure' (@TempDir File directory) {
+        File script = new File(directory, 'failure.panda')
+        script.text = """main {
+    try { log 'a'.charAt(2) } catch (Exception exception) { }
+    if (true) {
+        log 'b'.charAt(3)
+    }
+}"""
+
+        RuntimeException failure = assertThrows(RuntimeException.class, {
+            SHELL.invoke("--level=fatal", script.path)
+        })
+        PandaProcessFailure cause = (PandaProcessFailure) failure.cause
+        assertEquals(StringIndexOutOfBoundsException.class, cause.exception.class)
+        assertEquals([4, 3], cause.statements.collect { it.sourceLocation.displayLine })
+        assertEquals(0, cause.stack.livingFramesOnStack.length)
     }
 
 }

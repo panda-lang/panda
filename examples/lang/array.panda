@@ -1,7 +1,5 @@
 require 'java' { collections }
 
-import java.util.Arrays
-
 main {
     let array = 'Hello World'.split(' ')
     array.set(1, 'Panda')

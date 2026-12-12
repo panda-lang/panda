@@ -142,7 +142,7 @@ public final class TypeGenerator {
                         }
 
                         if (javaType.isArray()) {
-                            Signature componentType = typeLoader.forJavaType(javaType.getComponentType()).get().getSignature();
+                            Signature componentType = findOrGenerate(typeLoader, module, javaType.getComponentType()).getSignature();
                             Signature indexType = typeLoader.forJavaType(int.class).get().getSignature();
 
                             type.getMethods().declare("set", () -> PandaMethod.builder()
@@ -168,9 +168,10 @@ public final class TypeGenerator {
                                     .location(location)
                                     .build());
 
+                            Type listType = typeLoader.forJavaType(List.class).get();
                             TypedSignature typedListSignature = new TypedSignature(
-                                    null,
-                                    typeLoader.forJavaType(List.class).get().getReference(),
+                                    listType.getSignature(),
+                                    listType.getReference(),
                                     new Signature[] { componentType },
                                     Relation.DIRECT,
                                     PandaSnippet.empty()

@@ -70,6 +70,16 @@ public interface ParametrizedMember extends Member {
         return Option.none();
     }
 
+    default boolean acceptsVarArgsArray(List<? extends Typed> arguments) {
+        if (getVarArgsComponent().isEmpty() || arguments.size() != getParameters().size()) {
+            return false;
+        }
+
+        int last = arguments.size() - 1;
+        Class<?> array = getParameters().get(last).getKnownType().getAssociated().get();
+        return arguments.get(last).toType().isNative() && array.isAssignableFrom(arguments.get(last).toType().getAssociated().get());
+    }
+
     /**
      * Get member name
      *

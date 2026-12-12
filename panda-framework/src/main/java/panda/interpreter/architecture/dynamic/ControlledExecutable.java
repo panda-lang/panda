@@ -21,18 +21,10 @@ import panda.interpreter.architecture.statement.Statement;
 import panda.interpreter.runtime.ProcessStack;
 import panda.interpreter.runtime.Result;
 
-/**
- * Executable that takes over control on the returned by process stack {@link Result}
- */
 public interface ControlledExecutable extends Statement {
 
     /**
-     * Custom call called by the process
-     *
-     * @param stack the current stack
-     * @param instance the current instance
-     * @return result of invocation
-     * @throws Exception if something happen
+     * Return a control-flow result or null to continue with the next statement.
      */
     @Nullable Result<?> controlledCall(ProcessStack stack, Object instance) throws Exception;
 

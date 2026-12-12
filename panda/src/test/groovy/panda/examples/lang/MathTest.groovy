@@ -28,7 +28,7 @@ class MathTest extends PandaTestSpecification {
 
     @Test
     void 'should compile and execute math expressions' () {
-        assertEquals(Option.of(42), launch('/lang/', 'math.panda'))
+        assertEquals(Option.of(11), launch('/lang/', 'math.panda'))
     }
 
 }

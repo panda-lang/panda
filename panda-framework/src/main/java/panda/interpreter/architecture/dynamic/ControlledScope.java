@@ -16,24 +16,6 @@
 
 package panda.interpreter.architecture.dynamic;
 
-import org.jetbrains.annotations.Nullable;
 import panda.interpreter.architecture.statement.Scope;
-import panda.interpreter.runtime.ProcessStack;
-import panda.interpreter.runtime.Result;
 
-/**
- * Scope that takes over control on the returned by process stack {@link panda.interpreter.runtime.Result}
- */
-public interface ControlledScope extends Scope {
-
-    /**
-     * Custom call called by the process
-     *
-     * @param stack the current stack
-     * @param instance the current instance
-     * @return result of invocation
-     * @throws Exception if something happen
-     */
-    @Nullable Result<?> controlledCall(ProcessStack stack, Object instance) throws Exception;
-
-}
+public interface ControlledScope extends Scope, ControlledExecutable { }

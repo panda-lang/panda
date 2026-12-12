@@ -48,35 +48,18 @@ public abstract class AbstractParametrizedMember<E extends Member> extends Abstr
 
     @Override
     public boolean isInvokableBy(List<? extends Typed> arguments) {
-        int requiredArguments = parameters.size() - (varArgsComponent.isDefined() ? 1 : 0);
+        int required = parameters.size() - (varArgsComponent.isDefined() ? 1 : 0);
 
-        if (arguments.size() < requiredArguments || (varArgsComponent.isEmpty() && parameters.size() != arguments.size())) {
+        if (arguments.size() < required || (varArgsComponent.isEmpty() && arguments.size() != required)) {
             return false;
         }
 
-        for (int index = 0; index < requiredArguments; index++) {
-            PropertyParameter parameter = parameters.get(index);
-            Type type = arguments.get(index).toType();
+        int count = acceptsVarArgsArray(arguments) ? required : arguments.size();
 
-            if (!parameter.getKnownType().isAssignableFrom(type)) {
-                return false;
-            }
-        }
+        for (int index = 0; index < count; index++) {
+            Type parameter = index < required ? parameters.get(index).getKnownType() : varArgsComponent.get().toType();
 
-        if (varArgsComponent.isEmpty()) {
-            return true;
-        }
-
-        Signature arrayType = parameters.get(parameters.size() - 1).getSignature();
-
-        if (arguments.size() == parameters.size() && arrayType.toType().isAssignableFrom(arguments.get(requiredArguments).toType())) {
-            return true;
-        }
-
-        Type componentType = varArgsComponent.get().toType();
-
-        for (int index = requiredArguments; index < arguments.size(); index++) {
-            if (!componentType.isAssignableFrom(arguments.get(index).toType())) {
+            if (!parameter.isAssignableFrom(arguments.get(index).toType())) {
                 return false;
             }
         }

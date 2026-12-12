@@ -28,7 +28,6 @@ import panda.interpreter.architecture.type.signature.Signature;
 import panda.interpreter.architecture.type.signature.TypedSignature;
 import panda.interpreter.runtime.PandaRuntimeException;
 import panda.interpreter.token.PandaSnippet;
-import panda.utilities.ClassUtils;
 
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
@@ -74,15 +73,14 @@ final class MethodGenerator {
             }
         };
 
-        List<? extends PropertyParameter> mappedParameters = TypeGeneratorUtils.toParameters(generator, typeLoader, type.getModule(), method.getParameters());
+        List<? extends PropertyParameter> mappedParameters = TypeGeneratorUtils.toParameters(generator, typeLoader, type, method.getParameters());
 
-        Signature returnType = null;
+        Type rawType = generator.findOrGenerate(typeLoader, type.getModule(), method.getReturnType());
+        Signature returnType;
         java.lang.reflect.Type genericReturnType = method.getGenericReturnType();
 
         if (genericReturnType instanceof ParameterizedType) {
             ParameterizedType parameterizedReturnType = (ParameterizedType) genericReturnType;
-            Class<?> rawClass = ClassUtils.forName(parameterizedReturnType.getRawType().getTypeName()).get();
-            Type rawType = typeLoader.forJavaType(rawClass).get();
 
             java.lang.reflect.Type[] actualTypeArguments = parameterizedReturnType.getActualTypeArguments();
             Signature[] signatures = new Signature[actualTypeArguments.length];
@@ -93,9 +91,8 @@ final class MethodGenerator {
 
             returnType = new TypedSignature(rawType.getSignature(), rawType.getReference(), signatures, Relation.DIRECT, PandaSnippet.empty());
         }
-
-        if (returnType == null) {
-            returnType = generator.findOrGenerate(typeLoader, type.getModule(), method.getReturnType()).getSignature();
+        else {
+            returnType = TypeGeneratorUtils.resolveSignature(type, genericReturnType, rawType);
         }
 
         return PandaMethod.builder()

@@ -27,6 +27,7 @@ import panda.interpreter.architecture.type.signature.Signature;
 import java.lang.reflect.Array;
 import java.lang.reflect.Executable;
 import java.lang.reflect.Parameter;
+import java.lang.reflect.TypeVariable;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -34,16 +35,27 @@ final class TypeGeneratorUtils {
 
     private TypeGeneratorUtils() { }
 
-    static List<? extends PropertyParameter> toParameters(TypeGenerator typeGenerator, TypeLoader typeLoader, Module module, Parameter[] parameters) {
+    static List<? extends PropertyParameter> toParameters(TypeGenerator typeGenerator, TypeLoader typeLoader, Type owner, Parameter[] parameters) {
         List<PropertyParameterImpl> mappedParameters = new ArrayList<>(parameters.length);
 
         for (int index = 0; index < parameters.length; index++) {
             Parameter parameter = parameters[index];
-            Type type = typeLoader.load(typeGenerator.generate(typeLoader, module, parameter.getType().getSimpleName(), parameter.getType()).fetchType());
-            mappedParameters.add(new PropertyParameterImpl(index, type.getSignature(), parameter.getName(), false, false));
+            Type type = typeLoader.load(typeGenerator.generate(typeLoader, owner.getModule(), parameter.getType().getSimpleName(), parameter.getType()).fetchType());
+            Signature signature = resolveSignature(owner, parameter.getParameterizedType(), type);
+            mappedParameters.add(new PropertyParameterImpl(index, signature, parameter.getName()));
         }
 
         return mappedParameters;
+    }
+
+    static Signature resolveSignature(Type owner, java.lang.reflect.Type declaredType, Type erasedType) {
+        if (declaredType instanceof TypeVariable && ((TypeVariable<?>) declaredType).getGenericDeclaration() instanceof Class) {
+            return owner.getSignature().findGeneric(declaredType.getTypeName())
+                    .map(generic -> generic.getSecond())
+                    .orElseGet(erasedType.getSignature());
+        }
+
+        return erasedType.getSignature();
     }
 
     static @Nullable Signature toVarArgsComponent(TypeGenerator typeGenerator, TypeLoader typeLoader, Module module, Executable executable) {

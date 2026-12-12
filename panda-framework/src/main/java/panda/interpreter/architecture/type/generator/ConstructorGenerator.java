@@ -38,7 +38,7 @@ final class ConstructorGenerator {
     }
 
     protected TypeConstructor generate(TypeLoader typeLoader) {
-        List<? extends PropertyParameter> typeParameters = TypeGeneratorUtils.toParameters(typeGenerator, typeLoader, type.getModule(), constructor.getParameters());
+        List<? extends PropertyParameter> typeParameters = TypeGeneratorUtils.toParameters(typeGenerator, typeLoader, type, constructor.getParameters());
 
         // TODO: Generate bytecode
         constructor.setAccessible(true);

@@ -1,6 +1,6 @@
 main {
     ControlFlow controlFlow = new ControlFlow()
-    return controlFlow.returnThroughTry() + controlFlow.breakThroughTry() + controlFlow.continueThroughTry()
+    return controlFlow.returnThroughTry() + controlFlow.returnThroughCatch() + controlFlow.breakThroughTry() + controlFlow.continueThroughTry()
 }
 
 type ControlFlow {
@@ -9,6 +9,16 @@ type ControlFlow {
         try {
             return 1
         } catch (Exception exception) { }
+
+        return 0
+    }
+
+    internal returnThroughCatch () -> Int {
+        try {
+            log 'panda'.charAt(5)
+        } catch (Exception exception) {
+            return 8
+        }
 
         return 0
     }
