@@ -47,9 +47,10 @@ final class ConstructorGenerator {
                 .name("constructor " + type.getSimpleName())
                 .location(type.getLocation())
                 .parameters(typeParameters)
+                .varArgsComponent(TypeGeneratorUtils.toVarArgsComponent(typeGenerator, typeLoader, type.getModule(), constructor))
                 .type(type)
                 .returnType(type.getSignature())
-                .invoker((pandaConstructor, frame, instance, arguments) -> constructor.newInstance(arguments))
+                .invoker((pandaConstructor, frame, instance, arguments) -> constructor.newInstance(TypeGeneratorUtils.adaptArguments(constructor, arguments)))
                 .build();
     }
 

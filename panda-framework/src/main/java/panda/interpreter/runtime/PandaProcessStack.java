@@ -17,6 +17,7 @@
 package panda.interpreter.runtime;
 
 import org.jetbrains.annotations.Nullable;
+import panda.interpreter.architecture.dynamic.ControlledExecutable;
 import panda.interpreter.architecture.dynamic.ControlledScope;
 import panda.interpreter.architecture.dynamic.Controller;
 import panda.interpreter.architecture.dynamic.Executable;
@@ -48,18 +49,24 @@ public final class PandaProcessStack implements ProcessStack {
         Frame cachedFrame = currentFrame;
         this.currentFrame = frame;
 
-        Result<?> result = resultSupplier.get();
-
-        this.currentFrame = cachedFrame;
-        return result;
+        try {
+            return resultSupplier.get();
+        }
+        finally {
+            this.currentFrame = cachedFrame;
+        }
     }
 
     @Override
     public @Nullable Result<?> callStatement(Object instance, Statement statement) throws Exception {
         stack.push(statement);
-        Result<?> result = callInternal(instance, statement);
-        stack.pop();
-        return result;
+
+        try {
+            return callInternal(instance, statement);
+        }
+        finally {
+            stack.pop();
+        }
     }
 
     private @Nullable Result<?> callInternal(Object instance, Statement statement) throws Exception {
@@ -69,6 +76,10 @@ public final class PandaProcessStack implements ProcessStack {
             }
 
             return callScope(instance, (Scope) statement);
+        }
+
+        if (statement instanceof ControlledExecutable) {
+            return ((ControlledExecutable) statement).controlledCall(this, instance);
         }
 
         if (statement instanceof Executable) {

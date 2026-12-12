@@ -20,12 +20,17 @@ import groovy.transform.CompileStatic
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import panda.interpreter.architecture.dynamic.Executable
+import panda.interpreter.architecture.dynamic.Frame
 import panda.interpreter.architecture.statement.AbstractScope
 import panda.interpreter.architecture.statement.AbstractStatement
 import panda.interpreter.architecture.statement.Scope
 import panda.interpreter.source.Location
 import panda.interpreter.syntax.head.MainScope
 import panda.interpreter.token.PandaLocation
+
+import static org.junit.jupiter.api.Assertions.assertEquals
+import static org.junit.jupiter.api.Assertions.assertSame
+import static org.junit.jupiter.api.Assertions.assertThrows
 
 @CompileStatic
 final class ProcessStackTest {
@@ -59,6 +64,31 @@ final class ProcessStackTest {
         process.execute()
     }
 
+    @Test
+    void 'should restore frame after failure' () {
+        PandaProcessStack stack = new PandaProcessStack(null, 2)
+        Frame parent = main.revive(stack, null)
+        Frame child = main.revive(stack, null)
+
+        stack.callCustomFrame(null, parent, {
+            assertThrows(RuntimeException.class, {
+                stack.callCustomFrame(null, child, { throw new RuntimeException() })
+            })
+            assertSame(parent, stack.getCurrentFrame())
+            return null
+        })
+    }
+
+    @Test
+    void 'should remove statement from stack after failure' () {
+        PandaProcessStack stack = new PandaProcessStack(null, 1)
+
+        assertThrows(RuntimeException.class, {
+            stack.callStatement(null, new FailingExecutableStub(main.getSourceLocation()))
+        })
+        assertEquals(0, stack.getLivingFramesOnStack().length)
+    }
+
     private static final class ExecutableStub extends AbstractStatement implements Executable {
 
         private ExecutableStub(Location location) {
@@ -68,6 +98,19 @@ final class ProcessStackTest {
         @Override
         Object execute(ProcessStack stack, Object instance) {
             return null;
+        }
+
+    }
+
+    private static final class FailingExecutableStub extends AbstractStatement implements Executable {
+
+        private FailingExecutableStub(Location location) {
+            super(location)
+        }
+
+        @Override
+        Object execute(ProcessStack stack, Object instance) {
+            throw new RuntimeException()
         }
 
     }

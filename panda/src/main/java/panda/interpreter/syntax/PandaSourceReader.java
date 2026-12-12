@@ -22,6 +22,7 @@ import panda.interpreter.parser.Context;
 import panda.interpreter.parser.SourceReader;
 import panda.interpreter.parser.expression.ExpressionParser;
 import panda.interpreter.token.PandaSnippet;
+import panda.interpreter.token.PandaTokenInfo;
 import panda.interpreter.token.Snippet;
 import panda.interpreter.token.SourceStream;
 import panda.interpreter.token.TokenInfo;
@@ -70,7 +71,52 @@ public class PandaSourceReader extends SourceReader {
     }
 
     public Option<Section> readGenerics() {
-        return readBetween(Operators.ANGLE_LEFT, Operators.ANGLE_RIGHT);
+        int unreadLength = stream.getUnreadLength();
+        Option<TokenInfo> opening = read(Operators.ANGLE_LEFT);
+
+        if (opening.isEmpty()) {
+            return Option.none();
+        }
+
+        List<TokenInfo> content = new ArrayList<>();
+        int depth = 1;
+
+        while (stream.hasUnreadSource()) {
+            TokenInfo token = stream.read();
+
+            if (token.contentEquals(Operators.ANGLE_LEFT)) {
+                depth++;
+                content.add(token);
+                continue;
+            }
+
+            int closingBrackets = 0;
+
+            if (token.contentEquals(Operators.ANGLE_RIGHT)) {
+                closingBrackets = 1;
+            }
+            else if (token.contentEquals(Operators.BITWISE_RIGHT_SHIFT)) {
+                closingBrackets = 2;
+            }
+
+            for (int index = 0; index < closingBrackets; index++) {
+                depth--;
+
+                if (depth == 0) {
+                    TokenInfo closing = new PandaTokenInfo(Operators.ANGLE_RIGHT, token.getLocation());
+                    return Option.of(new Section(opening.get(), PandaSnippet.ofImmutable(content), closing));
+                }
+
+                content.add(new PandaTokenInfo(Operators.ANGLE_RIGHT, token.getLocation()));
+            }
+
+            if (closingBrackets == 0) {
+                content.add(token);
+            }
+        }
+
+        stream.unread(unreadLength - stream.getUnreadLength());
+        return Option.none();
     }
 
     public Option<Snippet> readPandaQualifier() {

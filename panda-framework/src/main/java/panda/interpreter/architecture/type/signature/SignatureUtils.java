@@ -28,7 +28,9 @@ final class SignatureUtils {
             return baseResult;
         }
 
-        for (int index = 0; index < inheritor.getGenerics().length; index++) {
+        int generics = Math.min(root.getGenerics().length, inheritor.getGenerics().length);
+
+        for (int index = 0; index < generics; index++) {
             Signature rootParameter = root.getGenerics()[index];
             Signature inheritorParameter = inheritor.getGenerics()[index];
             Result<? extends Signature, String> parameterResult = isAssignable(rootParameter, inheritorParameter);

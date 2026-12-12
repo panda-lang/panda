@@ -1,0 +1,44 @@
+main {
+    ControlFlow controlFlow = new ControlFlow()
+    return controlFlow.returnThroughTry() + controlFlow.breakThroughTry() + controlFlow.continueThroughTry()
+}
+
+type ControlFlow {
+
+    internal returnThroughTry () -> Int {
+        try {
+            return 1
+        } catch (Exception exception) { }
+
+        return 0
+    }
+
+    internal breakThroughTry () -> Int {
+        mut Int value = 2
+
+        loop 1 {
+            try {
+                break
+            } catch (Exception exception) { }
+
+            value = 0
+        }
+
+        return value
+    }
+
+    internal continueThroughTry () -> Int {
+        mut Int value = 0
+
+        loop 1 {
+            try {
+                continue
+            } catch (Exception exception) { }
+
+            value = 4
+        }
+
+        return value
+    }
+
+}

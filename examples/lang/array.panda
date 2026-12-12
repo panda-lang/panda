@@ -7,4 +7,12 @@ main {
     array.set(1, 'Panda')
     log array.get(0)
     log array.toList().get(1)
+
+    let primitiveArray = 'Panda'.toCharArray()
+    primitiveArray.set(0, primitiveArray.get(1))
+    let character = primitiveArray.toList().get(0)
+
+    Array<Char> typedArray = new Array<Char>(1)
+    typedArray.set(typedArray.size() - 1, character)
+    return typedArray.get(typedArray.size() - 1).get()
 }

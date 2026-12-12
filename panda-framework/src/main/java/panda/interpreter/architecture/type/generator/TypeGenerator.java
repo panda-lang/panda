@@ -39,11 +39,13 @@ import panda.utilities.ClassUtils;
 import panda.utilities.ReflectionUtils;
 import panda.std.Option;
 
+import java.lang.reflect.Array;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.lang.reflect.TypeVariable;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
@@ -135,7 +137,7 @@ public final class TypeGenerator {
                         }
 
                         for (Method method : ReflectionUtils.getByModifier(javaType.getDeclaredMethods(), Modifier.PUBLIC)) {
-                            MethodGenerator generator = new MethodGenerator(frameworkController, this, initializedType, method);
+                            MethodGenerator generator = new MethodGenerator(this, initializedType, method);
                             initializedType.getMethods().declare(method.getName(), () -> generator.generate(typeLoader));
                         }
 
@@ -152,7 +154,7 @@ public final class TypeGenerator {
                                     ))
                                     .returnType(type.getSignature())
                                     .customBody((property, stack, instance, arguments) -> {
-                                        ((Object[]) Objects.requireNonNull(instance))[(int) arguments[0]] = arguments[1];
+                                        Array.set(Objects.requireNonNull(instance), (int) arguments[0], arguments[1]);
                                         return instance;
                                     })
                                     .location(location)
@@ -162,14 +164,14 @@ public final class TypeGenerator {
                                     .name("get")
                                     .parameters(Collections.singletonList(new PropertyParameterImpl(0, typeLoader.forJavaType(int.class).get().getSignature(), "index", false, false)))
                                     .returnType(componentType)
-                                    .customBody((property, stack, instance, arguments) -> ((Object[]) Objects.requireNonNull(instance))[(int) arguments[0]])
+                                    .customBody((property, stack, instance, arguments) -> Array.get(Objects.requireNonNull(instance), (int) arguments[0]))
                                     .location(location)
                                     .build());
 
                             TypedSignature typedListSignature = new TypedSignature(
                                     null,
                                     typeLoader.forJavaType(List.class).get().getReference(),
-                                    new Signature[] { typeLoader.forJavaType(String.class).get().getSignature() },
+                                    new Signature[] { componentType },
                                     Relation.DIRECT,
                                     PandaSnippet.empty()
                             );
@@ -179,7 +181,7 @@ public final class TypeGenerator {
                                     .name("toList")
                                     .parameters(Collections.emptyList())
                                     .returnType(typedListSignature)
-                                    .customBody((property, stack, instance, arguments) -> Arrays.asList((Object[]) Objects.requireNonNull(instance)))
+                                    .customBody((property, stack, instance, arguments) -> toList(Objects.requireNonNull(instance)))
                                     .location(location)
                                     .build());
                         }
@@ -208,6 +210,21 @@ public final class TypeGenerator {
         }
 
         return generate(typeLoader, module, javaType.getSimpleName(), javaType).fetchType();
+    }
+
+    private static List<Object> toList(Object array) {
+        if (array instanceof Object[]) {
+            return Arrays.asList((Object[]) array);
+        }
+
+        int length = Array.getLength(array);
+        List<Object> list = new ArrayList<>(length);
+
+        for (int index = 0; index < length; index++) {
+            list.add(Array.get(array, index));
+        }
+
+        return list;
     }
 
 }

@@ -21,6 +21,7 @@ import panda.interpreter.architecture.type.Typed;
 import panda.interpreter.architecture.type.member.parameter.PropertyParameter;
 import panda.interpreter.architecture.type.signature.Signature;
 import panda.interpreter.runtime.ProcessStack;
+import panda.std.Option;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -29,12 +30,14 @@ public abstract class AbstractParametrizedMember<E extends Member> extends Abstr
 
     private final List<? extends PropertyParameter> parameters;
     private final MemberInvoker<E, Object, Object> invoker;
+    private final Option<Signature> varArgsComponent;
 
     protected AbstractParametrizedMember(PandaParametrizedExecutableBuilder<E, ?> builder) {
         super(builder);
 
         this.parameters = builder.parameters;
         this.invoker = builder.invoker;
+        this.varArgsComponent = Option.of(builder.varArgsComponent);
     }
 
     @Override
@@ -45,15 +48,35 @@ public abstract class AbstractParametrizedMember<E extends Member> extends Abstr
 
     @Override
     public boolean isInvokableBy(List<? extends Typed> arguments) {
-        if (getParameters().size() != arguments.size()) {
+        int requiredArguments = parameters.size() - (varArgsComponent.isDefined() ? 1 : 0);
+
+        if (arguments.size() < requiredArguments || (varArgsComponent.isEmpty() && parameters.size() != arguments.size())) {
             return false;
         }
 
-        for (int index = 0; index < parameters.size(); index++) {
+        for (int index = 0; index < requiredArguments; index++) {
             PropertyParameter parameter = parameters.get(index);
             Type type = arguments.get(index).toType();
 
             if (!parameter.getKnownType().isAssignableFrom(type)) {
+                return false;
+            }
+        }
+
+        if (varArgsComponent.isEmpty()) {
+            return true;
+        }
+
+        Signature arrayType = parameters.get(parameters.size() - 1).getSignature();
+
+        if (arguments.size() == parameters.size() && arrayType.toType().isAssignableFrom(arguments.get(requiredArguments).toType())) {
+            return true;
+        }
+
+        Type componentType = varArgsComponent.get().toType();
+
+        for (int index = requiredArguments; index < arguments.size(); index++) {
+            if (!componentType.isAssignableFrom(arguments.get(index).toType())) {
                 return false;
             }
         }
@@ -71,6 +94,11 @@ public abstract class AbstractParametrizedMember<E extends Member> extends Abstr
     @Override
     public List<? extends PropertyParameter> getParameters() {
         return parameters;
+    }
+
+    @Override
+    public Option<Signature> getVarArgsComponent() {
+        return varArgsComponent;
     }
 
 }

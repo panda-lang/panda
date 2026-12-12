@@ -118,7 +118,7 @@ final class PandaCli implements ThrowingRunnable<Exception> {
         panda.getLoader()
                 .load(script, PackageUtils.scriptToPackage(script))
                 .flatMap(Application::launch)
-                .onError(throwable -> logger.fatal("Cannot launch application due to failures in interpretation process"));
+                .orElseThrow(throwable -> new RuntimeException("Cannot launch application due to failures in interpretation process"));
     }
 
 }

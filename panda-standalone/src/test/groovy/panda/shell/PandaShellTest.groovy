@@ -20,6 +20,8 @@ import groovy.transform.CompileStatic
 import org.junit.jupiter.api.Test
 import panda.interpreter.logging.SystemLogger
 
+import static org.junit.jupiter.api.Assertions.assertThrows
+
 @CompileStatic
 final class PandaShellTest {
 
@@ -33,6 +35,13 @@ final class PandaShellTest {
     @Test
     void 'should run single script' () throws Exception {
         SHELL.invoke("--level=info", "../examples/hello_world.panda")
+    }
+
+    @Test
+    void 'should propagate script failure' () {
+        assertThrows(RuntimeException.class, {
+            SHELL.invoke("--level=info", "../examples/lang/constructor.panda")
+        })
     }
 
 }

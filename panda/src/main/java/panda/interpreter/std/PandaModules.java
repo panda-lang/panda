@@ -26,6 +26,7 @@ public final class PandaModules {
     public static Object[] getMappings() {
         return new Object[] {
                 new JavaModule(),
+                new PandaModule(),
                 new JavaExtensionModule(),
                 new JavaUtilsModule(),
                 new JavaCollectionsModule()

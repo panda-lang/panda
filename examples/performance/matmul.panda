@@ -31,42 +31,60 @@
 
 internal type Matmul {
 
-    internal matgen(Int n) -> Double[][] {
-        Double[][] a = new Double[n][n]
+    internal matgen(Int n) -> Array<Array<Double>> {
+        Array<Array<Double>> a = new Array<Array<Double>>(n)
         Double tmp = 1.0 / n / n
 
         for (mut Int i = 0; i < n; ++i) {
+            Array<Double> row = new Array<Double>(n)
+            a.set(i, row)
+
             for (mut Int j = 0; j < n; ++j) {
-                a[i][j] = tmp * (i - j) * (i + j)
+                row.set(j, tmp * (i - j) * (i + j))
             }
         }
 
         return a
     }
 
-    internal matmul(Double[][] a, Double[][] b) -> Double[][] {
+    internal matmul(Array<Array<Double>> a, Array<Array<Double>> b) -> Array<Array<Double>> {
         Int m = a.size()
-        Int n = a[0].size()
-        Int p = b[0].size()
+        Int n = a.get(0).get().size()
+        Int p = b.get(0).get().size()
 
-        Double[][] x = new Double[m][p]
-        Double[][] c = new Double[p][n]
+        Array<Array<Double>> x = new Array<Array<Double>>(m)
+        Array<Array<Double>> c = new Array<Array<Double>>(p)
+
+        for (mut Int i = 0; i < m; ++i) {
+            x.set(i, new Array<Double>(p))
+        }
+
+        for (mut Int i = 0; i < p; ++i) {
+            c.set(i, new Array<Double>(n))
+        }
 
         for (mut Int i = 0; i < n; ++i) {
+            Array<Double> bRow = b.get(i).get()
+
             for (mut Int j = 0; j < p; ++j) {
-                c[j][i] = b[i][j];
+                Array<Double> cRow = c.get(j).get()
+                cRow.set(i, bRow.get(j).get())
             }
         }
 
         for (mut Int i = 0; i < m; ++i) {
+            Array<Double> aRow = a.get(i).get()
+            Array<Double> xRow = x.get(i).get()
+
             for (mut Int j = 0; j < p; ++j) {
+                Array<Double> cRow = c.get(j).get()
                 mut Double s = 0.0
 
                 for (mut Int k = 0; k < n; ++k) {
-                    s = s + a[i][k] * c[j][k]
+                    s = s + aRow.get(k).get() * cRow.get(k).get()
                 }
 
-                x[i][j] = s
+                xRow.set(j, s)
             }
         }
 
@@ -79,11 +97,11 @@ main {
     Int n = 100
 
     Matmul m = new Matmul()
-    Double[][] a = m.matgen(n)
-    Double[][] b = m.matgen(n)
-    Double[][] x = m.matmul(a, b)
+    Array<Array<Double>> a = m.matgen(n)
+    Array<Array<Double>> b = m.matgen(n)
+    Array<Array<Double>> x = m.matmul(a, b)
 
-    Double result = x[n / 2][n / 2]
+    Double result = x.get(n / 2).get().get(n / 2).get()
     log result
 
     return result

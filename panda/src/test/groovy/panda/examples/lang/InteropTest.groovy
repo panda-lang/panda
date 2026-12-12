@@ -19,13 +19,16 @@ package panda.examples.lang
 import groovy.transform.CompileStatic
 import org.junit.jupiter.api.Test
 import panda.examples.PandaTestSpecification
+import panda.std.Option
+
+import static org.junit.jupiter.api.Assertions.assertEquals
 
 @CompileStatic
 class InteropTest extends PandaTestSpecification {
 
     @Test
     void 'should compile and execute source' () {
-        launch '/lang/', 'interop.panda'
+        assertEquals(Option.of('panda-panda-lang-panda-lang-2-panda-3'), launch('/lang/', 'interop.panda'))
     }
 
 }

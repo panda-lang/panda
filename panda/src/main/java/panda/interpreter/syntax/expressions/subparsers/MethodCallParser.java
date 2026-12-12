@@ -27,6 +27,7 @@ import panda.interpreter.architecture.type.VisibilityComparator;
 import panda.interpreter.architecture.type.member.method.TypeMethod;
 import panda.interpreter.architecture.type.member.parameter.PropertyParameter;
 import panda.interpreter.architecture.type.signature.AdjustedExpression;
+import panda.interpreter.architecture.type.signature.Signature;
 import panda.interpreter.parser.Context;
 import panda.interpreter.parser.PandaParserFailure;
 import panda.interpreter.parser.expression.AbstractExpressionSubparserWorker;
@@ -161,10 +162,19 @@ public final class MethodCallParser implements ExpressionSubparser {
             TypeMethod method = matchedMethod.get();
 
             for (int index = 0; index < arguments.size(); index++) {
-                PropertyParameter parameter = method.getParameters().get(index);
+                int parameterIndex = Math.min(index, method.getParameters().size() - 1);
+                PropertyParameter parameter = method.getParameters().get(parameterIndex);
                 Expression argument = arguments.get(index);
+                Signature parameterSignature = parameter.getSignature().apply(instance);
+                boolean acceptsArgument = parameterSignature.isAssignableFrom(argument);
+                boolean expandedVarArgs = method.getVarArgsComponent().isDefined()
+                        && parameterIndex == method.getParameters().size() - 1;
 
-                if (!parameter.getSignature().apply(instance).isAssignableFrom(argument)) {
+                if (!acceptsArgument && expandedVarArgs) {
+                    acceptsArgument = method.getVarArgsComponent().get().apply(instance).isAssignableFrom(argument);
+                }
+
+                if (!acceptsArgument) {
                     throw new PandaParserFailure(context.toContext(), methodName, "Parameter " + parameter + " does not accept " + argument.getSignature() + " type");
                 }
             }
