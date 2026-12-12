@@ -31,13 +31,7 @@ public final class PandaConstructors extends AbstractMembers<TypeConstructor> im
 
     @Override
     public Option<TypeConstructor> getConstructor(List<? extends Typed> types) {
-        for (TypeConstructor typeMethod : getDeclaredProperties()) {
-            if (typeMethod.isInvokableBy(types)) {
-                return Option.of(typeMethod);
-            }
-        }
-
-        return Option.none();
+        return findInvokable(getDeclaredProperties(), types);
     }
 
 }

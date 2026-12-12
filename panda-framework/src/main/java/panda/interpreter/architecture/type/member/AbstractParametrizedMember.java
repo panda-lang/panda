@@ -21,6 +21,7 @@ import panda.interpreter.architecture.type.Typed;
 import panda.interpreter.architecture.type.member.parameter.PropertyParameter;
 import panda.interpreter.architecture.type.signature.Signature;
 import panda.interpreter.runtime.ProcessStack;
+import panda.std.Option;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -29,12 +30,14 @@ public abstract class AbstractParametrizedMember<E extends Member> extends Abstr
 
     private final List<? extends PropertyParameter> parameters;
     private final MemberInvoker<E, Object, Object> invoker;
+    private final Option<Signature> varArgsComponent;
 
     protected AbstractParametrizedMember(PandaParametrizedExecutableBuilder<E, ?> builder) {
         super(builder);
 
         this.parameters = builder.parameters;
         this.invoker = builder.invoker;
+        this.varArgsComponent = Option.of(builder.varArgsComponent);
     }
 
     @Override
@@ -45,15 +48,18 @@ public abstract class AbstractParametrizedMember<E extends Member> extends Abstr
 
     @Override
     public boolean isInvokableBy(List<? extends Typed> arguments) {
-        if (getParameters().size() != arguments.size()) {
+        int required = parameters.size() - (varArgsComponent.isDefined() ? 1 : 0);
+
+        if (arguments.size() < required || (varArgsComponent.isEmpty() && arguments.size() != required)) {
             return false;
         }
 
-        for (int index = 0; index < parameters.size(); index++) {
-            PropertyParameter parameter = parameters.get(index);
-            Type type = arguments.get(index).toType();
+        int count = acceptsVarArgsArray(arguments) ? required : arguments.size();
 
-            if (!parameter.getKnownType().isAssignableFrom(type)) {
+        for (int index = 0; index < count; index++) {
+            Type parameter = index < required ? parameters.get(index).getKnownType() : varArgsComponent.get().toType();
+
+            if (!parameter.isAssignableFrom(arguments.get(index).toType())) {
                 return false;
             }
         }
@@ -71,6 +77,11 @@ public abstract class AbstractParametrizedMember<E extends Member> extends Abstr
     @Override
     public List<? extends PropertyParameter> getParameters() {
         return parameters;
+    }
+
+    @Override
+    public Option<Signature> getVarArgsComponent() {
+        return varArgsComponent;
     }
 
 }

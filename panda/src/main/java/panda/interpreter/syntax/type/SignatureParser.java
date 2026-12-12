@@ -27,9 +27,7 @@ import panda.interpreter.parser.Context;
 import panda.interpreter.parser.Contextual;
 import panda.interpreter.parser.PandaParserFailure;
 import panda.interpreter.parser.Parser;
-import panda.interpreter.token.PandaSourceStream;
 import panda.interpreter.token.Snippet;
-import panda.interpreter.token.SourceStream;
 import panda.interpreter.resource.syntax.separator.Separators;
 import panda.interpreter.syntax.PandaSourceReader;
 import panda.std.Option;
@@ -79,22 +77,25 @@ public final class SignatureParser implements Parser {
                 .map(genericSignature -> parse(context, genericSignature, root, signatureContextValue))
                 .toArray(Signature[]::new);
 
+        if (!root && type.isOk() && generics.length > 0 && type.get().fetchType().getSignature().getGenerics().length != generics.length) {
+            throw new PandaParserFailure(context, signatureSource.getName(), "Invalid number of type arguments for " + name);
+        }
+
         return type
                 .map(reference -> (Signature) new TypedSignature(subParent, reference, generics, Relation.DIRECT, signatureSource.getName()))
                 .orElseGet(genericSignature -> genericSignature);
     }
 
     public List<SignatureSource> readSignatures(Snippet source) {
-        Snippet[] sources = source.split(Separators.COMMA);
-        List<SignatureSource> signatures = new ArrayList<>((source.size() / 3) + 1);
+        PandaSourceReader reader = new PandaSourceReader(source.toStream());
+        List<SignatureSource> signatures = new ArrayList<>();
 
-        for (Snippet signatureSource : sources) {
-            SourceStream signatureSourceStream = new PandaSourceStream(signatureSource);
-            PandaSourceReader signatureReader = new PandaSourceReader(signatureSourceStream);
+        while (reader.hasUnreadSource()) {
+            signatures.add(reader.readSignature().orThrow(() -> new PandaParserFailure(source, source, "Invalid signature")));
 
-            signatures.add(signatureReader.readSignature().orThrow(() -> {
-                throw new PandaParserFailure(source, signatureSource, "Invalid signature");
-            }));
+            if (reader.hasUnreadSource() && (reader.read(Separators.COMMA).isEmpty() || !reader.hasUnreadSource())) {
+                throw new PandaParserFailure(source, source, "Invalid signature");
+            }
         }
 
         return signatures;

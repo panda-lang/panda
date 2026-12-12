@@ -68,13 +68,17 @@ abstract class AbstractSignature<V> implements Signature {
         do {
             Signature signature = currentSignature.get();
 
-            for (int index = 0; index < generics.length; index++) {
+            for (int index = 0; index < signature.getGenerics().length; index++) {
                 Signature parameter = signature.getGenerics()[index];
 
                 if (parameter.isGeneric()) {
                     GenericSignature genericSignature = parameter.toGeneric();
 
                     if (identifier.equals(genericSignature.getLocalIdentifier())) {
+                        if (index >= getGenerics().length) {
+                            return Option.none();
+                        }
+
                         return Option.of(new Pair<>(genericSignature, getGenerics()[index]));
                     }
                 }

@@ -21,6 +21,7 @@ import panda.interpreter.architecture.type.TypedUtils;
 import panda.interpreter.architecture.type.member.parameter.PropertyParameter;
 import panda.interpreter.architecture.type.signature.Signature;
 import panda.interpreter.runtime.ProcessStack;
+import panda.std.Option;
 
 import java.util.List;
 
@@ -59,6 +60,25 @@ public interface ParametrizedMember extends Member {
      * @return array of used parameters
      */
     List<? extends PropertyParameter> getParameters();
+
+    /**
+     * Get the component type of a varargs parameter.
+     *
+     * @return component type or empty option for a fixed-arity member
+     */
+    default Option<Signature> getVarArgsComponent() {
+        return Option.none();
+    }
+
+    default boolean acceptsVarArgsArray(List<? extends Typed> arguments) {
+        if (getVarArgsComponent().isEmpty() || arguments.size() != getParameters().size()) {
+            return false;
+        }
+
+        int last = arguments.size() - 1;
+        Class<?> array = getParameters().get(last).getKnownType().getAssociated().get();
+        return arguments.get(last).toType().isNative() && array.isAssignableFrom(arguments.get(last).toType().getAssociated().get());
+    }
 
     /**
      * Get member name

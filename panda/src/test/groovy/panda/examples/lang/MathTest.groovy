@@ -19,13 +19,16 @@ package panda.examples.lang
 import groovy.transform.CompileStatic
 import org.junit.jupiter.api.Test
 import panda.examples.PandaTestSpecification
+import panda.std.Option
+
+import static org.junit.jupiter.api.Assertions.assertEquals
 
 @CompileStatic
 class MathTest extends PandaTestSpecification {
 
     @Test
     void 'should compile and execute math expressions' () {
-        launch '/lang/', 'math.panda'
+        assertEquals(Option.of(11), launch('/lang/', 'math.panda'))
     }
 
 }

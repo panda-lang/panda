@@ -22,6 +22,7 @@ import panda.interpreter.parser.Context;
 import panda.interpreter.parser.SourceReader;
 import panda.interpreter.parser.expression.ExpressionParser;
 import panda.interpreter.token.PandaSnippet;
+import panda.interpreter.token.PandaTokenInfo;
 import panda.interpreter.token.Snippet;
 import panda.interpreter.token.SourceStream;
 import panda.interpreter.token.TokenInfo;
@@ -70,7 +71,39 @@ public class PandaSourceReader extends SourceReader {
     }
 
     public Option<Section> readGenerics() {
-        return readBetween(Operators.ANGLE_LEFT, Operators.ANGLE_RIGHT);
+        Option<TokenInfo> opening = read(Operators.ANGLE_LEFT);
+
+        if (opening.isEmpty()) {
+            return Option.none();
+        }
+
+        List<TokenInfo> content = new ArrayList<>();
+        int depth = 1;
+
+        while (stream.hasUnreadSource()) {
+            TokenInfo token = stream.read();
+
+            if (token.contentEquals(Operators.BITWISE_RIGHT_SHIFT)) {
+                if (depth < 2) {
+                    return Option.none();
+                }
+
+                token = new PandaTokenInfo(Operators.ANGLE_RIGHT, token.getLocation());
+                content.add(token);
+                depth--;
+            }
+
+            if (token.contentEquals(Operators.ANGLE_LEFT)) {
+                depth++;
+            }
+            else if (token.contentEquals(Operators.ANGLE_RIGHT) && --depth == 0) {
+                return Option.of(new Section(opening.get(), PandaSnippet.ofImmutable(content), token));
+            }
+
+            content.add(token);
+        }
+
+        return Option.none();
     }
 
     public Option<Snippet> readPandaQualifier() {

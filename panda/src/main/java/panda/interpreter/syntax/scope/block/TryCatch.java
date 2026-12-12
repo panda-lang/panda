@@ -17,16 +17,18 @@
 package panda.interpreter.syntax.scope.block;
 
 import org.jetbrains.annotations.Nullable;
+import panda.interpreter.architecture.dynamic.AbstractExecutableStatement;
+import panda.interpreter.architecture.dynamic.ControlledExecutable;
 import panda.interpreter.architecture.statement.Scope;
 import panda.interpreter.architecture.statement.Variable;
 import panda.interpreter.source.Location;
 import panda.interpreter.runtime.ProcessStack;
-import panda.interpreter.architecture.dynamic.AbstractExecutableStatement;
+import panda.interpreter.runtime.Result;
 
 import java.util.HashMap;
 import java.util.Map;
 
-public final class TryCatch extends AbstractExecutableStatement {
+public final class TryCatch extends AbstractExecutableStatement implements ControlledExecutable {
 
     private final Scope tryBlock;
     private final Scope finallyBlock;
@@ -40,8 +42,15 @@ public final class TryCatch extends AbstractExecutableStatement {
 
     @Override
     public @Nullable Object execute(ProcessStack stack, Object instance) throws Exception {
+        return controlledCall(stack, instance);
+    }
+
+    @Override
+    public @Nullable Result<?> controlledCall(ProcessStack stack, Object instance) throws Exception {
+        Result<?> result;
+
         try {
-            return stack.callScope(instance, tryBlock);
+            result = stack.callScope(instance, tryBlock);
         } catch (Throwable throwable) {
             Data catchData = catchContainers.get(throwable.getClass());
 
@@ -58,12 +67,16 @@ public final class TryCatch extends AbstractExecutableStatement {
             }
 
             stack.getCurrentFrame().set(catchData.variable.getPointer(), throwable);
-            stack.callScope(instance, catchData.block);
+            result = stack.callScope(instance, catchData.block);
         } finally {
-            stack.callScope(instance, finallyBlock);
+            Result<?> finallyResult = stack.callScope(instance, finallyBlock);
+
+            if (finallyResult != null) {
+                return finallyResult;
+            }
         }
 
-        return null;
+        return result;
     }
 
     public TryCatch addHandler(Class<? extends Throwable> type, Variable variable, Scope block) {

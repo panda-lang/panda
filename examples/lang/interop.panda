@@ -1,7 +1,32 @@
 require 'java' { collections }
 
+import java.lang.ProcessBuilder
+import java.nio.file.Files
+import java.nio.file.Paths
+
 main {
     Collection<String> collection = Collections.emptyList()
     Int size = collection.size()
     foreach (String guess : Collections.emptyList()) { }
+
+    List<String> values = new ArrayList()
+    values.add('panda')
+    List<String> subList = values.subList(0, 1)
+
+    List rawValues = new ArrayList()
+    rawValues.add('raw')
+
+    foreach (String rawValue : rawValues) {
+        size = size + rawValue.length()
+    }
+
+    ProcessBuilder processBuilder = new ProcessBuilder('panda', 'lang')
+    String expanded = String.format('%s-%s', 'panda', 'lang')
+    String array = String.format('%s-%s', 'panda-lang'.split('-'))
+
+    String joined = String.join('-', 'foo-bar'.split('-'))
+    Bool exists = Files.exists(Paths.get('.'))
+
+    String formatted = String.format('panda') + '-' + expanded + '-' + array
+    return formatted + '-' + processBuilder.command().size() + '-' + subList.get(0) + '-' + size + '-' + joined + '-' + exists
 }

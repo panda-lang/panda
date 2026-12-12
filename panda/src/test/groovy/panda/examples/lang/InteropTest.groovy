@@ -18,14 +18,48 @@ package panda.examples.lang
 
 import groovy.transform.CompileStatic
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
 import panda.examples.PandaTestSpecification
+import panda.interpreter.utils.PandaUtils
+import panda.std.Option
+
+import static org.junit.jupiter.api.Assertions.assertEquals
 
 @CompileStatic
 class InteropTest extends PandaTestSpecification {
 
     @Test
     void 'should compile and execute source' () {
-        launch '/lang/', 'interop.panda'
+        assertEquals(Option.of('panda-panda-lang-panda-lang-2-panda-3-foo-bar-true'), launch('/lang/', 'interop.panda'))
+    }
+
+    @Test
+    void 'should prefer fixed parameters before expanding varargs' (@TempDir File directory) {
+        File script = new File(directory, 'overload.panda')
+        script.text = """import panda.examples.lang.Overloads
+
+main {
+    Overloads overloads = new Overloads()
+    return overloads.pick('a') + '-' + overloads.pick('a', 'b')
+}"""
+
+        assertEquals(Option.of('fixed-expanded'), PandaUtils.load(directory, script).get().launch().get())
+    }
+
+}
+
+class FixedOverload {
+
+    String pick(String value) {
+        return 'fixed'
+    }
+
+}
+
+class Overloads extends FixedOverload {
+
+    String pick(String... values) {
+        return 'expanded'
     }
 
 }

@@ -143,6 +143,10 @@ public final class InstanceCreationParser implements ExpressionSubparser {
             return ExpressionResult.of(new AdjustedExpression(new MemberInvoker<ParametrizedMember, Object, Object>() {
                 @Override
                 public Object invoke(ParametrizedMember property, ProcessStack stack, @Nullable Object instance, Object[] args) {
+                    if (type.isNative()) {
+                        return signature;
+                    }
+
                     return type.getTypeScope().map(scope -> {
                         try {
                             return scope.revive(stack);

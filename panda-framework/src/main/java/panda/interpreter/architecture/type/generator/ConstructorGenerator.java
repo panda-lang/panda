@@ -38,7 +38,7 @@ final class ConstructorGenerator {
     }
 
     protected TypeConstructor generate(TypeLoader typeLoader) {
-        List<? extends PropertyParameter> typeParameters = TypeGeneratorUtils.toParameters(typeGenerator, typeLoader, type.getModule(), constructor.getParameters());
+        List<? extends PropertyParameter> typeParameters = TypeGeneratorUtils.toParameters(typeGenerator, typeLoader, type, constructor.getParameters());
 
         // TODO: Generate bytecode
         constructor.setAccessible(true);
@@ -47,9 +47,10 @@ final class ConstructorGenerator {
                 .name("constructor " + type.getSimpleName())
                 .location(type.getLocation())
                 .parameters(typeParameters)
+                .varArgsComponent(TypeGeneratorUtils.toVarArgsComponent(typeGenerator, typeLoader, type.getModule(), constructor))
                 .type(type)
                 .returnType(type.getSignature())
-                .invoker((pandaConstructor, frame, instance, arguments) -> constructor.newInstance(arguments))
+                .invoker((pandaConstructor, frame, instance, arguments) -> constructor.newInstance(TypeGeneratorUtils.adaptArguments(constructor, arguments)))
                 .build();
     }
 

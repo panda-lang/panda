@@ -28,7 +28,17 @@ final class SignatureUtils {
             return baseResult;
         }
 
-        for (int index = 0; index < inheritor.getGenerics().length; index++) {
+        int generics = root.getGenerics().length;
+
+        if (generics == 0 || inheritor.getGenerics().length == 0) {
+            return baseResult;
+        }
+
+        if (generics != inheritor.getGenerics().length) {
+            return Result.error("Invalid amount of parameters in generic signature");
+        }
+
+        for (int index = 0; index < generics; index++) {
             Signature rootParameter = root.getGenerics()[index];
             Signature inheritorParameter = inheritor.getGenerics()[index];
             Result<? extends Signature, String> parameterResult = isAssignable(rootParameter, inheritorParameter);

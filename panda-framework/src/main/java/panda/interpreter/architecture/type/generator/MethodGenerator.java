@@ -16,7 +16,6 @@
 
 package panda.interpreter.architecture.type.generator;
 
-import panda.interpreter.FrameworkController;
 import panda.interpreter.architecture.module.TypeLoader;
 import panda.interpreter.architecture.type.Type;
 import panda.interpreter.architecture.type.member.MemberInvoker;
@@ -29,9 +28,7 @@ import panda.interpreter.architecture.type.signature.Signature;
 import panda.interpreter.architecture.type.signature.TypedSignature;
 import panda.interpreter.runtime.PandaRuntimeException;
 import panda.interpreter.token.PandaSnippet;
-import panda.utilities.ClassUtils;
 
-import java.lang.reflect.Array;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
@@ -41,17 +38,15 @@ import java.util.List;
 
 final class MethodGenerator {
 
-    private final FrameworkController controller;
     private final TypeGenerator generator;
     private final Type type;
     private final Method method;
 
-    MethodGenerator(FrameworkController controller, TypeGenerator generator, Type type, Method method) {
+    MethodGenerator(TypeGenerator generator, Type type, Method method) {
         if (method == null) {
             throw new InvalidParameterException("Method cannot be null");
         }
 
-        this.controller = controller;
         this.generator = generator;
         this.type = type;
         this.method = method;
@@ -62,45 +57,8 @@ final class MethodGenerator {
         method.setAccessible(true);
 
         MemberInvoker<TypeMethod, Object, Object> methodBody = (typeMethod, stack, instance, arguments) -> {
-            int amountOfArgs = arguments.length;
-            int parameterCount = method.getParameterCount();
-            Object varargs = null;
-
-            if (amountOfArgs != parameterCount) {
-                if (parameterCount < 1) {
-                    throw new PandaRuntimeException("Too many arguments");
-                }
-
-                Class<?> last = method.getParameterTypes()[parameterCount - 1];
-                String lastName = last.getName();
-                Class<?> rootLast = Class.forName(lastName.substring(2, lastName.length() - 1), true, controller.getClassLoader());
-
-                if (amountOfArgs + 1 != parameterCount || !last.isArray()) {
-                    throw new PandaRuntimeException("Cannot invoke mapped mapped method (args.length != parameters.length)");
-                }
-
-                varargs = Array.newInstance(rootLast, 0);
-                amountOfArgs++;
-            }
-
-            if (varargs != null) {
-                if (arguments.length < amountOfArgs) {
-                    throw new PandaRuntimeException("Varargs not allowed");
-                }
-
-                arguments[amountOfArgs - 1] = varargs;
-            }
-
-            if (parameterCount == 1) {
-                if (method.isVarArgs()) {
-                    Object array = Array.newInstance(method.getParameters()[0].getType().getComponentType(), 1);
-                    Array.set(array, 0, arguments[0]);
-                    arguments[0] = array;
-                }
-            }
-
             try {
-                return method.invoke(instance, arguments);
+                return method.invoke(instance, TypeGeneratorUtils.adaptArguments(method, arguments));
             } catch (InvocationTargetException invocationTargetException) {
                 Throwable throwable = invocationTargetException.getTargetException();
 
@@ -115,14 +73,14 @@ final class MethodGenerator {
             }
         };
 
-        List<? extends PropertyParameter> mappedParameters = TypeGeneratorUtils.toParameters(generator, typeLoader, type.getModule(), method.getParameters());
+        List<? extends PropertyParameter> mappedParameters = TypeGeneratorUtils.toParameters(generator, typeLoader, type, method.getParameters());
 
-        Signature returnType = null;
+        Type rawType = generator.findOrGenerate(typeLoader, type.getModule(), method.getReturnType());
+        Signature returnType;
         java.lang.reflect.Type genericReturnType = method.getGenericReturnType();
 
         if (genericReturnType instanceof ParameterizedType) {
             ParameterizedType parameterizedReturnType = (ParameterizedType) genericReturnType;
-            Class<?> rawType = ClassUtils.forName(parameterizedReturnType.getRawType().getTypeName()).get();
 
             java.lang.reflect.Type[] actualTypeArguments = parameterizedReturnType.getActualTypeArguments();
             Signature[] signatures = new Signature[actualTypeArguments.length];
@@ -131,11 +89,10 @@ final class MethodGenerator {
                 signatures[index] = new GenericSignature(typeLoader, null, actualTypeArguments[index].getTypeName(), null, new Signature[0], Relation.DIRECT, PandaSnippet.empty());
             }
 
-            returnType = new TypedSignature(null, typeLoader.forJavaType(rawType).get().getReference(), signatures, Relation.DIRECT, PandaSnippet.empty());
+            returnType = new TypedSignature(rawType.getSignature(), rawType.getReference(), signatures, Relation.DIRECT, PandaSnippet.empty());
         }
-
-        if (returnType == null) {
-            returnType = generator.findOrGenerate(typeLoader, type.getModule(), method.getReturnType()).getSignature();
+        else {
+            returnType = TypeGeneratorUtils.resolveSignature(type, genericReturnType, rawType);
         }
 
         return PandaMethod.builder()
@@ -147,6 +104,7 @@ final class MethodGenerator {
                 .location(type.getLocation())
                 .customBody(methodBody)
                 .parameters(mappedParameters)
+                .varArgsComponent(TypeGeneratorUtils.toVarArgsComponent(generator, typeLoader, type.getModule(), method))
                 .build();
     }
 

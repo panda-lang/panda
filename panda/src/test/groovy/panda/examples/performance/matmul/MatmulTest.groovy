@@ -1,7 +1,7 @@
 /*
  * Copyright (c) 2021 dzikoysk
  *
- * Licensed under the Apache License, Version 2.0 (the "License");
+ * Licensed under the Apache License, Version 2.0 (the "License")
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
@@ -14,25 +14,23 @@
  * limitations under the License.
  */
 
-package panda.shell
+package panda.examples.performance.matmul
 
 import groovy.transform.CompileStatic
 import org.junit.jupiter.api.Test
-import panda.interpreter.logging.SystemLogger
+import panda.examples.PandaTestSpecification
+import panda.std.Option
+
+import static org.junit.jupiter.api.Assertions.assertEquals
 
 @CompileStatic
-final class PandaShellTest {
-
-    private static final PandaShell SHELL = new PandaShell(() -> new SystemLogger(), System.in)
+final class MatmulTest extends PandaTestSpecification {
 
     @Test
-    void 'should run package' () throws Exception {
-        SHELL.invoke("--level=info", "../examples/package-manager/github-packages/panda.cdn")
-    }
+    void 'should multiply matrices' () {
+        Option<Object> result = (Option<Object>) launch('/performance/', 'matmul.panda')
 
-    @Test
-    void 'should run single script' () throws Exception {
-        SHELL.invoke("--level=info", "../examples/hello_world.panda")
+        assertEquals(-9.3358333d, ((Number) result.get()).doubleValue(), 0.0000001d)
     }
 
 }

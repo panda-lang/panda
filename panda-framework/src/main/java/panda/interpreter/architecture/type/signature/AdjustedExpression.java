@@ -41,7 +41,8 @@ public final class AdjustedExpression implements Expression {
             this.returnType = member.getReturnType();
         }
         else {
-            this.returnType = member.getReturnType().apply(instanceSignature);
+            Signature applied = member.getReturnType().apply(instanceSignature);
+            this.returnType = member.isNative() && applied.isGeneric() ? applied.toType().getSignature() : applied;
         }
     }
 

@@ -16,6 +16,7 @@
 
 package panda.interpreter.architecture.type.member;
 
+import org.jetbrains.annotations.Nullable;
 import panda.interpreter.architecture.type.Type;
 import panda.interpreter.architecture.type.Visibility;
 import panda.interpreter.architecture.type.member.parameter.PropertyParameter;
@@ -64,6 +65,7 @@ public abstract class AbstractMember<E extends Member> extends AbstractMetadata 
         protected Visibility visibility = Visibility.OPEN;
         protected List<? extends PropertyParameter> parameters = Collections.emptyList();
         protected boolean isNative;
+        protected @Nullable Signature varArgsComponent;
 
         public T type(Type type) {
             this.type = type;
@@ -97,6 +99,11 @@ public abstract class AbstractMember<E extends Member> extends AbstractMetadata 
 
         public T isNative(boolean isNative) {
             this.isNative = isNative;
+            return returnThis();
+        }
+
+        public T varArgsComponent(@Nullable Signature varArgsComponent) {
+            this.varArgsComponent = varArgsComponent;
             return returnThis();
         }
 

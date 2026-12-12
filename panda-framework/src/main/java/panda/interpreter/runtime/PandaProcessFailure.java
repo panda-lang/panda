@@ -16,19 +16,27 @@
 
 package panda.interpreter.runtime;
 
+import panda.interpreter.architecture.statement.Statement;
+
 public final class PandaProcessFailure extends PandaRuntimeException {
 
     private final ProcessStack stack;
+    private final Statement[] statements;
     private final Exception exception;
 
     public PandaProcessFailure(ProcessStack stack, Exception exception) {
         super(exception);
         this.stack = stack;
+        this.statements = stack.getLivingFramesOnStack();
         this.exception = exception;
     }
 
     public Exception getException() {
         return exception;
+    }
+
+    public Statement[] getStatements() {
+        return statements.clone();
     }
 
     public ProcessStack getStack() {

@@ -36,14 +36,14 @@ public final class PandaProcess implements Process {
     @Override
     @SuppressWarnings("unchecked")
     public @Nullable Object execute() {
-        ProcessStack stack = new PandaProcessStack(this, PandaRuntimeConstants.DEFAULT_STACK_SIZE);
+        PandaProcessStack stack = new PandaProcessStack(this, PandaRuntimeConstants.DEFAULT_STACK_SIZE);
 
         try {
             Frame instance = mainScope.revive(null, null);
             Result<?> result = stack.callFrame(instance, instance);
             return result != null ? result.getResult() : null;
         } catch (Exception exception) {
-            throw new PandaProcessFailure(stack, exception);
+            throw stack.captureFailure(exception);
         }
     }
 

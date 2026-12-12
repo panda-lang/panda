@@ -18,6 +18,10 @@ public final class Array<T> {
         array[index] = value;
     }
 
+    public int size() {
+        return array.length;
+    }
+
     public T[] getJavaArray() {
         return array;
     }

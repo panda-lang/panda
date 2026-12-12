@@ -7,8 +7,11 @@ main {
     log 3 == (8 % 5)
 
     /* Order of operations */
-    log 11 == (19 - (3 % 2 + 5 * 3) / 2)
+    let result = 19 - (3 % 2 + 5 * 3) / 2
+    log 11 == result
 
     /* Floating point operations */
     log 1.01 == (1 + .01)
+
+    return result
 }
